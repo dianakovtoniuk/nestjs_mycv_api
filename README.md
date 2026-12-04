@@ -1,6 +1,6 @@
 # Nest.JS MyCV API
 
-A NestJS REST API for tracking used-car price reports. Users can sign up, sign in, and submit reports describing a vehicle (make, model, year, mileage, location, price). Admins can approve reports.
+A NestJS REST API for tracking used-car price reports. Users can sign up, sign in, and submit reports describing a vehicle (make, model, year, mileage, location, price). Admins can approve reports, and approved reports are used to estimate the price of a similar vehicle.
 
 ## Tech stack
 
@@ -75,19 +75,19 @@ Request body for signup and signin:
 | ------ | -------------- | ----------------------------------- | ----- |
 | POST   | `/reports`     | Create a new report                 | user  |
 | PATCH  | `/reports/:id` | Approve or reject a report          | admin |
-| GET    | `/reports`     | Price estimate query (placeholder)  |       |
+| GET    | `/reports`     | Get a price estimate                |       |
 
 #### Create a report
 
 ```json
 {
-  "make": "toyota",
-  "model": "corolla",
-  "year": 1980,
-  "mileage": 100000,
-  "lng": 0,
-  "lat": 0,
-  "price": 500000
+  "make": "ford",
+  "model": "mustang",
+  "year": 1982,
+  "mileage": 50000,
+  "lng": 45,
+  "lat": 45,
+  "price": 20000
 }
 ```
 
@@ -108,13 +108,28 @@ The response includes the report fields, `approved` (defaults to `false`), and `
 
 Returns `404` if the report does not exist.
 
-#### Estimate query
+#### Get a price estimate
 
 ```
-GET /reports?make=toyota&model=corolla&year=1980&mileage=20000&lng=0&lat=0
+GET /reports?make=ford&model=mustang&year=1981&mileage=20000&lng=45&lat=45
 ```
 
-Query parameters are validated and converted to numbers. The estimate calculation itself is not implemented yet: the endpoint currently only logs the parsed query.
+All parameters are required. Query values are validated and converted to numbers where needed.
+
+The estimate is the average price of up to 3 matching reports. A report matches when:
+
+- `make` and `model` are equal
+- `lng` and `lat` are within ±5 degrees
+- `year` is within ±3 years
+- the report is approved
+
+Matching reports are ordered by mileage difference. The response has the form:
+
+```json
+{ "price": 20000 }
+```
+
+If no reports match, `price` is `null`.
 
 Sample requests are in `src/users/requests.http` and `src/reports/requests.http`.
 
